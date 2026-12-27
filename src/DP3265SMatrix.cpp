@@ -50,7 +50,7 @@ constexpr int kOeW4Clks        = 4;    // Normal row sync pulse width
 constexpr int kOeW12Clks       = 12;   // Group 0, Line 0 sync pulse width
 constexpr int kWordsPerSlot    = kScanRows * kRowPeriodClks; // 4096 words = 8192 B
 constexpr int kBytesPerSlot    = kWordsPerSlot * (int)sizeof(uint16_t);
-constexpr int kNumSlots        = 4;    // 4 x 8 KB = 32 KB DMA ring
+constexpr int kNumSlots        = 8;    // 8 x 8 KB = 64 KB DMA ring (2x deeper vs SPI flash cache stalls)
 constexpr int kDescPerSlot     = 4;    // 4 x 2048 B (<= DMA_MAX 4092)
 constexpr int kBytesPerDesc    = kBytesPerSlot / kDescPerSlot; // 2048 B
 constexpr int kTotalDescs      = kNumSlots * kDescPerSlot;
@@ -110,7 +110,7 @@ static volatile bool s_running = false;
 
 static gdma_channel_handle_t s_dma_chan = nullptr;
 static lldesc_t* s_descs = nullptr;
-static uint16_t* s_slot_buf[kNumSlots] = { nullptr, nullptr, nullptr, nullptr };
+static uint16_t* s_slot_buf[kNumSlots] = { nullptr };
 static uint16_t* s_idle_w4_buf = nullptr;
 
 static uint8_t* s_fb[2] = { nullptr, nullptr };
@@ -357,7 +357,7 @@ static void IRAM_ATTR encode_single_row(uint16_t* dst, const uint8_t* fb, int ac
   }
 }
 
-static void setup_slot_descs(int slot, uint16_t* base_buf, int total_bytes) {
+static void IRAM_ATTR setup_slot_descs(int slot, uint16_t* base_buf, int total_bytes) {
   const int next_slot = (slot + 1) % kNumSlots;
   lldesc_t* d = &s_descs[slot * kDescPerSlot];
   lldesc_t* next_first = &s_descs[next_slot * kDescPerSlot];
@@ -392,7 +392,7 @@ static void setup_slot_descs(int slot, uint16_t* base_buf, int total_bytes) {
   }
 }
 
-static void fill_slot(int slot) {
+static void IRAM_ATTR fill_slot(int slot) {
   uint16_t* buf = s_slot_buf[slot];
   uint16_t* end = buf + kWordsPerSlot;
   const int num_chips = s_frame_cfg.chain_count * kChipsPerPanel;
@@ -551,7 +551,7 @@ static bool IRAM_ATTR gdma_on_trans_eof_cb(gdma_channel_handle_t chan,
   return (hpw == pdTRUE);
 }
 
-static void refill_task_fn(void* arg) {
+static void IRAM_ATTR refill_task_fn(void* arg) {
   (void)arg;
   while (s_running) {
     ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(20));

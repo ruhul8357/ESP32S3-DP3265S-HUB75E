@@ -1,6 +1,6 @@
 {
   "name": "ESP32S3-DP3265S-HUB75E",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Hardware LCD_CAM (16-bit i8080) + circular GDMA driver library for DP3265S / ICND1065SAP 1/32-scan S-PWM HUB75E LED matrix panels on ESP32-S3 (including Waveshare ESP32-S3-RGB-Matrix).",
   "keywords": [
     "esp32",
